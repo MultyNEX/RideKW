@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>RideKW — Prototype</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+<style>
+  html, body, #root { margin:0; padding:0; height:100%; background:#060810; }
+</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, Fragment } = React;
+
+const C = {
+  bg:"#0A0E17", surface:"#111827", surfaceLight:"#1C2333",
+  accent:"#00D4AA", accentGlow:"rgba(0,212,170,0.15)", accentSoft:"rgba(0,212,170,0.08)",
+  text:"#F1F5F9", textMuted:"#64748B", textDim:"#475569",
+  border:"rgba(255,255,255,0.06)", danger:"#EF4444", warning:"#F59E0B", success:"#00D4AA",
+};
+
+const allDrivers = [
+  { id:1, name:"Rajesh Kumar", car:"Toyota Camry", plate:"KW 1847", lang:["Malayalam","English"], rating:4.9, trips:2847, dist:1.2, eta:3, avatar:"R", isFav:true },
+  { id:2, name:"Anish Thomas", car:"Nissan Altima", plate:"KW 3021", lang:["Malayalam","Tamil","English"], rating:4.8, trips:1923, dist:2.4, eta:5, avatar:"A", isFav:true },
+  { id:3, name:"Suresh Pillai", car:"Hyundai Sonata", plate:"KW 5590", lang:["Malayalam","Hindi"], rating:4.7, trips:3102, dist:3.1, eta:7, avatar:"S", isFav:false },
+  { id:4, name:"Deepak Nair", car:"Kia K5", plate:"KW 2288", lang:["Tamil","English"], rating:4.9, trips:987, dist:4.5, eta:9, avatar:"D", isFav:false },
+];
+
+const pastTrips = [
+  { id:1, from:"Hawalli Block 3", to:"Kuwait City", fare:"1.200", date:"Today, 2:30 PM", driver:"Rajesh Kumar", status:"completed" },
+  { id:2, from:"Salmiya", to:"Airport T1", fare:"3.500", date:"Yesterday, 8:15 AM", driver:"Anish Thomas", status:"completed" },
+  { id:3, from:"Fahaheel", to:"Hawalli", fare:"2.800", date:"Feb 5, 6:00 PM", driver:"Suresh Pillai", status:"completed" },
+  { id:4, from:"Kuwait City", to:"Jabriya", fare:"0.900", date:"Feb 4, 11:20 AM", driver:"Rajesh Kumar", status:"cancelled" },
+];
+
+const Heart = ({ filled, size=14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={filled?"#EF4444":"none"} stroke={filled?"#EF4444":C.textMuted} strokeWidth="2">
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+  </svg>
+);
+const Star = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill={C.warning} stroke={C.warning} strokeWidth="2">
+    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+  </svg>
+);
+const CarSvg = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={C.textMuted} strokeWidth="1.5">
+    <path d="M14 16H9m10 0h3v-3.15a1 1 0 00-.84-.99L16 11l-2.7-3.6a1 1 0 00-.8-.4H5.24a1 1 0 00-.9.55l-2.18 4.37a1 1 0 00-.16.54V16h3m0 0a2 2 0 104 0m6 0a2 2 0 104 0"/>
+  </svg>
+);
+const NavIcons = {
+  home: <Fragment><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M18.36 5.64l1.41-1.41"/></Fragment>,
+  rides: <Fragment><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></Fragment>,
+  favs: <Fragment><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></Fragment>,
+  profile: <Fragment><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></Fragment>,
+  earnings: <Fragment><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></Fragment>,
+  history: <Fragment><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Fragment>,
+};
+
+function Badge({ children, color=C.accent }) {
+  return <span style={{ fontSize:10, padding:"3px 8px", borderRadius:6, background:`${color}18`, color, fontWeight:600 }}>{children}</span>;
+}
+
+function FakeMap({ children, style={} }) {
+  return (
+    <div style={{ position:"relative", background:"#0D1320", overflow:"hidden", ...style }}>
+      <svg width="100%" height="100%" style={{ position:"absolute", opacity:0.12 }}>
+        <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke={C.accent} strokeWidth="0.5"/></pattern></defs>
+        <rect width="100%" height="100%" fill="url(#g)"/>
+        <line x1="10%" y1="25%" x2="90%" y2="25%" stroke={C.accent} strokeWidth="1.5" opacity="0.3"/>
+        <line x1="10%" y1="50%" x2="70%" y2="50%" stroke={C.accent} strokeWidth="2" opacity="0.4"/>
+        <line x1="30%" y1="75%" x2="90%" y2="75%" stroke={C.accent} strokeWidth="1" opacity="0.25"/>
+        <line x1="25%" y1="10%" x2="25%" y2="90%" stroke={C.accent} strokeWidth="1.5" opacity="0.3"/>
+        <line x1="55%" y1="15%" x2="55%" y2="85%" stroke={C.accent} strokeWidth="1" opacity="0.25"/>
+        <line x1="75%" y1="20%" x2="75%" y2="70%" stroke={C.accent} strokeWidth="1.5" opacity="0.35"/>
+        <path d="M 10,30 Q 30,20 50,35 T 90,25" fill="none" stroke={C.accent} strokeWidth="2.5" opacity="0.5" strokeDasharray="8,4"/>
+      </svg>
+      {children}
+    </div>
+  );
+}
+
+function BottomNav({ active, onNav, items }) {
+  return (
+    <div style={{ display:"flex", justifyContent:"space-around", alignItems:"center", padding:"6px 6px 20px", background:C.surface, borderTop:`1px solid ${C.border}`, flexShrink:0 }}>
+      {items.map(item => (
+        <button key={item.key} className="nav-btn" onClick={() => onNav(item.key)} style={{
+          background:"none", border:"none", cursor:"pointer",
+          display:"flex", flexDirection:"column", alignItems:"center", gap:4,
+          padding:"10px 16px", borderRadius:14, minWidth:64, minHeight:52,
+          transition:"all 0.2s",
+          ...(active === item.key ? { background:C.accentSoft } : {})
+        }}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={active === item.key ? C.accent : C.textDim} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            {NavIcons[item.icon]}
+          </svg>
+          <span style={{ fontSize:11, fontWeight:700, color:active === item.key ? C.accent : C.textDim }}>{item.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function PhoneFrame({ children }) {
+  return (
+    <div style={{
+      width:400, maxWidth:"95vw", height:780, borderRadius:44, overflow:"hidden",
+      background:C.bg,
+      boxShadow:`0 0 0 1px rgba(255,255,255,0.08), 0 25px 60px rgba(0,0,0,0.5), 0 0 40px ${C.accentGlow}`,
+      display:"flex", flexDirection:"column", position:"relative"
+    }}>
+      <div style={{ position:"absolute", top:0, left:"50%", transform:"translateX(-50%)", width:120, height:28, background:C.bg, borderRadius:"0 0 16px 16px", zIndex:50 }}>
+        <div style={{ width:60, height:4, background:C.textDim, borderRadius:2, margin:"14px auto 0" }}/>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function FlowSteps({ current }) {
+  const steps = ["Book", "Searching", "Matched", "Tracking"];
+  const idx = { searching:1, found:2, tracking:3 };
+  const ci = idx[current] || 0;
+  return (
+    <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:4, padding:"44px 20px 10px", background:C.bg }}>
+      {steps.map((s, i) => (
+        <div key={s} style={{ display:"flex", alignItems:"center", gap:4 }}>
+          <div style={{
+            width:28, height:28, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center",
+            fontSize:11, fontWeight:700,
+            background: i < ci ? C.accent : i === ci ? `${C.accent}25` : C.surfaceLight,
+            color: i < ci ? C.bg : i === ci ? C.accent : C.textDim,
+            border: i === ci ? `2px solid ${C.accent}` : `1px solid ${C.border}`,
+            transition:"all 0.3s"
+          }}>{i < ci ? "✓" : i + 1}</div>
+          <span style={{ fontSize:11, fontWeight:600, color: i <= ci ? C.text : C.textDim, marginRight:4 }}>{s}</span>
+          {i < steps.length - 1 && <div style={{ width:16, height:2, borderRadius:1, background: i < ci ? C.accent : C.border }}/>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RiderHome({ onBook }) {
+  const [pickup, setPickup] = useState("Hawalli, Block 3");
+  const [dropoff, setDropoff] = useState("");
+  return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column", overflow:"hidden" }}>
+      <FakeMap style={{ flex:1, minHeight:200 }}>
+        <div style={{ position:"absolute", top:44, left:16, right:16, zIndex:10 }}>
+          <div style={{ display:"flex", alignItems:"center", gap:12, background:"rgba(17,24,39,0.92)", backdropFilter:"blur(20px)", borderRadius:18, padding:"14px 18px", border:`1px solid ${C.border}` }}>
+            <div style={{ width:40, height:40, borderRadius:14, background:C.accentSoft, display:"flex", alignItems:"center", justifyContent:"center" }}>
+              <span style={{ fontSize:20 }}>👋</span>
+            </div>
+            <div>
+              <div style={{ fontSize:16, fontWeight:700, color:C.text }}>Good evening</div>
+              <div style={{ fontSize:12, color:C.textMuted }}>3 drivers nearby</div>
+            </div>
+          </div>
+        </div>
+        <div style={{ position:"absolute", top:"42%", left:"50%", transform:"translate(-50%,-50%)", display:"flex", flexDirection:"column", alignItems:"center" }}>
+          <div style={{ width:22, height:22, borderRadius:"50%", background:C.accent, boxShadow:`0 0 20px ${C.accent}, 0 0 60px ${C.accentGlow}` }}/>
+          <div style={{ width:2, height:30, background:C.accent, opacity:0.4 }}/>
+        </div>
+        {[{top:"30%",left:"20%"},{top:"55%",left:"65%"},{top:"35%",left:"72%"}].map((d,i) => (
+          <div key={i} style={{ position:"absolute", top:d.top, left:d.left, animation:`float ${3+i}s ease-in-out infinite` }}>
+            <div style={{ width:30, height:30, borderRadius:8, background:C.surfaceLight, border:`1.5px solid ${C.accent}40`, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 2px 12px rgba(0,0,0,0.4)" }}>
+              <CarSvg/>
+            </div>
+          </div>
+        ))}
+      </FakeMap>
+      <div style={{ background:C.surface, borderRadius:"24px 24px 0 0", marginTop:-24, position:"relative", zIndex:10, padding:"16px 20px 0" }}>
+        <div style={{ width:36, height:4, background:C.textDim, borderRadius:2, margin:"0 auto 14px", opacity:0.4 }}/>
+        <div style={{ background:C.surfaceLight, borderRadius:16, overflow:"hidden", border:`1px solid ${C.border}` }}>
+          <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 18px" }}>
+            <div style={{ width:12, height:12, borderRadius:"50%", background:C.accent, boxShadow:`0 0 8px ${C.accent}`, flexShrink:0 }}/>
+            <input value={pickup} onChange={e=>setPickup(e.target.value)} placeholder="Pickup location" style={{ flex:1, background:"none", border:"none", outline:"none", color:C.text, fontSize:15, fontWeight:500, minHeight:24 }}/>
+          </div>
+          <div style={{ height:1, background:C.border, margin:"0 18px 0 42px" }}/>
+          <div style={{ display:"flex", alignItems:"center", gap:12, padding:"16px 18px" }}>
+            <div style={{ width:12, height:12, borderRadius:3, background:C.danger, boxShadow:`0 0 8px ${C.danger}60`, flexShrink:0 }}/>
+            <input value={dropoff} onChange={e=>setDropoff(e.target.value)} placeholder="Where to?" style={{ flex:1, background:"none", border:"none", outline:"none", color:C.text, fontSize:15, fontWeight:500, minHeight:24 }}/>
+          </div>
+        </div>
+        <div style={{ display:"flex", gap:8, margin:"14px 0", overflowX:"auto" }}>
+          {["🏠 Home","🏢 Office","✈️ Airport","🕐 Schedule"].map(l => (
+            <button key={l} className="chip-btn" style={{ background:C.surfaceLight, border:`1px solid ${C.border}`, borderRadius:22, padding:"10px 16px", whiteSpace:"nowrap", color:C.textMuted, fontSize:13, fontWeight:500, cursor:"pointer", minHeight:42 }}>{l}</button>
+          ))}
+        </div>
+        <button className="primary-btn" onClick={onBook} style={{ width:"100%", padding:"18px", borderRadius:16, border:"none", background:`linear-gradient(135deg, ${C.accent}, #00B89C)`, color:C.bg, fontSize:16, fontWeight:700, cursor:"pointer", boxShadow:`0 4px 20px ${C.accentGlow}`, marginBottom:10, minHeight:56 }}>Find a Ride</button>
+      </div>
+    </div>
+  );
+}
+
+function RiderSearching({ onFound }) {
+  const [dots, setDots] = useState(0);
+  const [step, setStep] = useState(0);
+  useEffect(() => { const d = setInterval(() => setDots(p => (p+1)%4), 400); return () => clearInterval(d); }, []);
+  useEffect(() => {
+    const t1 = setTimeout(() => setStep(1), 1200);
+    const t2 = setTimeout(() => setStep(2), 2400);
+    const t3 = setTimeout(() => onFound?.(), 3800);
+    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+  }, []);
+  const steps = [
+    { label:"Checking your favorites", icon:"❤️" },
+    { label:"Matching language", icon:"🗣" },
+    { label:"Finding nearest driver", icon:"📍" },
+  ];
+  return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:32 }}>
+      <div style={{ position:"relative", width:90, height:90, marginBottom:36 }}>
+        <div style={{ width:90, height:90, borderRadius:"50%", background:`linear-gradient(135deg, ${C.accent}, #00B89C)`, display:"flex", alignItems:"center", justifyContent:"center", animation:"pulse 1.5s ease-in-out infinite", boxShadow:`0 0 40px ${C.accentGlow}` }}>
+          <span style={{ fontSize:36 }}>🚗</span>
+        </div>
+        {[0,1,2].map(i => (
+          <div key={i} style={{ position:"absolute", top:"50%", left:"50%", transform:"translate(-50%,-50%)", width:90, height:90, borderRadius:"50%", border:`2px solid ${C.accent}`, opacity:0, animation:`pulseRing 2s ease-out ${i*0.6}s infinite` }}/>
+        ))}
+      </div>
+      <div style={{ fontSize:20, fontWeight:800, color:C.text, marginBottom:8 }}>Finding your ride{".".repeat(dots)}</div>
+      <div style={{ fontSize:13, color:C.textMuted, marginBottom:36 }}>Hawalli → Kuwait City · Est. 1.200 KD</div>
+      <div style={{ width:"100%", maxWidth:280, display:"flex", flexDirection:"column", gap:16 }}>
+        {steps.map((s,i) => {
+          const done = i < step, active = i === step;
+          return (
+            <div key={i} style={{ display:"flex", alignItems:"center", gap:14, opacity:i<=step?1:0.25, transition:"all 0.4s" }}>
+              <div style={{ width:40, height:40, borderRadius:12, display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, background:done?`${C.accent}20`:C.surfaceLight, border:`1.5px solid ${done?C.accent+"40":C.border}` }}>
+                {done ? <span style={{ color:C.accent, fontWeight:700, fontSize:16 }}>✓</span> : s.icon}
+              </div>
+              <span style={{ fontSize:15, fontWeight:600, color:done?C.accent:active?C.text:C.textDim }}>{s.label}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function RiderDriverFound({ driver, onConfirm }) {
+  return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column" }}>
+      <FakeMap style={{ flex:1, minHeight:180 }}>
+        <div style={{ position:"absolute", top:"40%", left:"35%", transform:"translate(-50%,-50%)" }}>
+          <div style={{ width:48, height:48, borderRadius:16, background:C.accent, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:`0 0 24px ${C.accent}60`, border:"2px solid rgba(255,255,255,0.2)", animation:"float 3s ease-in-out infinite" }}>
+            <span style={{ fontSize:20 }}>🚗</span>
+          </div>
+        </div>
+        <div style={{ position:"absolute", top:"50%", left:"55%", transform:"translate(-50%,-50%)" }}>
+          <div style={{ width:18, height:18, borderRadius:"50%", background:C.accent, boxShadow:`0 0 16px ${C.accent}`, opacity:0.6 }}/>
+        </div>
+      </FakeMap>
+      <div style={{ background:C.surface, borderRadius:"24px 24px 0 0", marginTop:-24, position:"relative", zIndex:10, padding:"16px 20px 20px", animation:"slideUp 0.4s ease-out" }}>
+        <div style={{ width:36, height:4, background:C.textDim, borderRadius:2, margin:"0 auto 14px", opacity:0.4 }}/>
+        <div style={{ textAlign:"center", marginBottom:14 }}>
+          <div style={{ fontSize:12, color:C.accent, fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase", marginBottom:4 }}>★ Favorite driver matched</div>
+          <div style={{ fontSize:20, fontWeight:800, color:C.text }}>Driver found!</div>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:14, marginBottom:14, padding:"16px", background:C.surfaceLight, borderRadius:18, border:`1px solid ${C.border}` }}>
+          <div style={{ position:"relative" }}>
+            <div style={{ width:56, height:56, borderRadius:18, background:`linear-gradient(135deg, ${C.accent}30, ${C.accent}10)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:24, fontWeight:700, color:C.accent }}>{driver.avatar}</div>
+            <div style={{ position:"absolute", bottom:-2, right:-2, width:14, height:14, borderRadius:"50%", background:C.success, boxShadow:`0 0 8px ${C.success}`, border:`2px solid ${C.surface}` }}/>
+          </div>
+          <div style={{ flex:1 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+              <span style={{ fontSize:16, fontWeight:700, color:C.text }}>{driver.name}</span>
+              {driver.isFav && <Heart filled size={14}/>}
+            </div>
+            <div style={{ fontSize:13, color:C.textMuted, marginTop:2 }}>{driver.car} · {driver.plate}</div>
+            <div style={{ display:"flex", gap:4, marginTop:5 }}>
+              {driver.lang.map(l => <Badge key={l}>{l}</Badge>)}
+            </div>
+          </div>
+          <div style={{ textAlign:"right" }}>
+            <div style={{ display:"flex", alignItems:"center", gap:3, justifyContent:"flex-end" }}><Star/><span style={{ fontSize:15, fontWeight:700, color:C.text }}>{driver.rating}</span></div>
+            <div style={{ fontSize:24, fontWeight:800, color:C.accent, marginTop:4 }}>{driver.eta} min</div>
+          </div>
+        </div>
+        <div style={{ display:"flex", gap:8, marginBottom:14 }}>
+          {[{l:"DISTANCE",v:`${driver.dist} km`},{l:"FARE",v:"1.200 KD"},{l:"TRIPS",v:`${driver.trips}`}].map(s => (
+            <div key={s.l} style={{ flex:1, padding:"12px", borderRadius:14, background:C.surfaceLight, border:`1px solid ${C.border}`, textAlign:"center" }}>
+              <div style={{ fontSize:10, color:C.textMuted, fontWeight:600 }}>{s.l}</div>
+              <div style={{ fontSize:15, fontWeight:700, color:C.text, marginTop:2 }}>{s.v}</div>
+            </div>
+          ))}
+        </div>
+        <button className="primary-btn" onClick={onConfirm} style={{ width:"100%", padding:"18px", borderRadius:16, border:"none", background:`linear-gradient(135deg, ${C.accent}, #00B89C)`, color:C.bg, fontSize:16, fontWeight:700, cursor:"pointer", boxShadow:`0 4px 20px ${C.accentGlow}`, minHeight:56 }}>Confirm Ride</button>
+      </div>
+    </div>
+  );
+}
+
+function RiderTracking({ driver }) {
+  const [progress, setProgress] = useState(0);
+  useEffect(() => { const t = setInterval(() => setProgress(p => Math.min(p+0.5,100)), 100); return () => clearInterval(t); }, []);
+  const status = progress < 30 ? "Driver en route" : progress < 90 ? "Arriving soon" : "Driver arrived!";
+  return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column" }}>
+      <FakeMap style={{ flex:1, minHeight:260 }}>
+        <div style={{ position:"absolute", top:"35%", left:`${20+progress*0.4}%`, transform:"translate(-50%,-50%)", transition:"left 0.3s", zIndex:10 }}>
+          <div style={{ width:48, height:48, borderRadius:16, background:C.accent, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:`0 0 24px ${C.accent}60`, border:"2px solid rgba(255,255,255,0.2)" }}>
+            <span style={{ fontSize:20 }}>🚗</span>
+          </div>
+          <div style={{ position:"absolute", top:-32, left:"50%", transform:"translateX(-50%)", background:C.surface, padding:"5px 12px", borderRadius:10, fontSize:12, fontWeight:700, color:C.accent, whiteSpace:"nowrap", border:`1px solid ${C.accent}30` }}>
+            {Math.max(1, Math.round(3-progress*0.03))} min
+          </div>
+        </div>
+        <div style={{ position:"absolute", top:"35%", left:"20%", transform:"translate(-50%,-50%)" }}><div style={{ width:14, height:14, borderRadius:"50%", background:C.accent, opacity:0.4 }}/></div>
+        <div style={{ position:"absolute", top:"35%", left:"60%", transform:"translate(-50%,-50%)" }}><div style={{ width:14, height:14, borderRadius:3, background:C.danger, opacity:0.4 }}/></div>
+      </FakeMap>
+      <div style={{ background:C.surface, borderRadius:"24px 24px 0 0", marginTop:-24, position:"relative", zIndex:10, padding:"16px 20px 20px" }}>
+        <div style={{ width:36, height:4, background:C.textDim, borderRadius:2, margin:"0 auto 14px", opacity:0.4 }}/>
+        <div style={{ display:"flex", alignItems:"center", gap:14, marginBottom:16, padding:"16px", background:C.surfaceLight, borderRadius:18, border:`1px solid ${C.border}` }}>
+          <div style={{ width:52, height:52, borderRadius:16, background:`linear-gradient(135deg, ${C.accent}30, ${C.accent}10)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:22, fontWeight:700, color:C.accent }}>{driver.avatar}</div>
+          <div style={{ flex:1 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:6 }}><span style={{ fontSize:16, fontWeight:700, color:C.text }}>{driver.name}</span>{driver.isFav && <Heart filled size={13}/>}</div>
+            <div style={{ fontSize:13, color:C.textMuted }}>{driver.car} · {driver.plate}</div>
+          </div>
+          <div style={{ display:"flex", gap:8 }}>
+            {["💬","📞"].map(icon => (
+              <button key={icon} className="icon-btn" style={{ width:48, height:48, borderRadius:14, background:C.accentSoft, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, cursor:"pointer", border:`1px solid ${C.accent}20` }}>{icon}</button>
+            ))}
+          </div>
+        </div>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+          <div>
+            <div style={{ fontSize:12, color:C.textMuted, fontWeight:600, letterSpacing:"0.05em", textTransform:"uppercase" }}>Estimated fare</div>
+            <div style={{ fontSize:26, fontWeight:800, color:C.text }}>1.200 <span style={{ fontSize:14, color:C.textMuted }}>KD</span></div>
+          </div>
+          <div style={{ padding:"10px 18px", borderRadius:12, background:progress<100?`${C.accent}15`:`${C.success}20`, border:`1px solid ${progress<100?C.accent+"30":C.success+"40"}` }}>
+            <span style={{ fontSize:14, fontWeight:700, color:progress<100?C.accent:C.success }}>{status}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RiderTrips() {
+  return (
+    <div style={{ flex:1, overflow:"auto", padding:"48px 20px 0" }}>
+      <div style={{ fontSize:24, fontWeight:800, color:C.text, marginBottom:16 }}>Your Trips</div>
+      {pastTrips.map((t,i) => (
+        <div key={t.id} style={{ padding:"16px", marginBottom:10, borderRadius:18, background:C.surfaceLight, border:`1px solid ${C.border}`, animation:`slideUp 0.3s ease-out ${i*0.06}s both` }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
+            <span style={{ fontSize:12, color:C.textMuted }}>{t.date}</span>
+            <Badge color={t.status==="completed"?C.success:C.danger}>{t.status}</Badge>
+          </div>
+          <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:6 }}>
+            <div style={{ width:10, height:10, borderRadius:"50%", background:C.accent, flexShrink:0 }}/><span style={{ fontSize:14, color:C.text, fontWeight:600 }}>{t.from}</span>
+          </div>
+          <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+            <div style={{ width:10, height:10, borderRadius:2, background:C.danger, flexShrink:0 }}/><span style={{ fontSize:14, color:C.text, fontWeight:600 }}>{t.to}</span>
+          </div>
+          <div style={{ display:"flex", justifyContent:"space-between", marginTop:10, paddingTop:10, borderTop:`1px solid ${C.border}` }}>
+            <span style={{ fontSize:13, color:C.textMuted }}>{t.driver}</span>
+            <span style={{ fontSize:15, fontWeight:700, color:C.text }}>{t.fare} KD</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RiderFavorites({ onBookDriver }) {
+  const favs = allDrivers.filter(d => d.isFav);
+  const others = allDrivers.filter(d => !d.isFav);
+  return (
+    <div style={{ flex:1, overflow:"auto", padding:"48px 20px 0" }}>
+      <div style={{ fontSize:24, fontWeight:800, color:C.text, marginBottom:4 }}>Favorites</div>
+      <div style={{ fontSize:13, color:C.textMuted, marginBottom:18 }}>These drivers are matched to you first</div>
+      {favs.map((d,i) => (
+        <div key={d.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"16px", marginBottom:10, borderRadius:18, background:C.surfaceLight, border:`1.5px solid ${C.accent}25`, animation:`slideUp 0.3s ease-out ${i*0.06}s both` }}>
+          <div style={{ width:50, height:50, borderRadius:16, background:`linear-gradient(135deg, ${C.accent}30, ${C.accent}10)`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, fontWeight:700, color:C.accent }}>{d.avatar}</div>
+          <div style={{ flex:1 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:6 }}><span style={{ fontSize:15, fontWeight:700, color:C.text }}>{d.name}</span><Heart filled size={13}/></div>
+            <div style={{ fontSize:12, color:C.textMuted, marginTop:2 }}>{d.car} · <Star/> {d.rating}</div>
+          </div>
+          <button className="primary-btn" onClick={() => onBookDriver?.(d)} style={{ padding:"12px 20px", borderRadius:12, border:"none", cursor:"pointer", minHeight:44, background:`linear-gradient(135deg, ${C.accent}, #00B89C)`, color:C.bg, fontSize:14, fontWeight:700, boxShadow:`0 4px 16px ${C.accentGlow}` }}>Book</button>
+        </div>
+      ))}
+      <div style={{ fontSize:12, fontWeight:700, color:C.textMuted, marginTop:22, marginBottom:12, letterSpacing:"0.05em" }}>ALL DRIVERS</div>
+      {others.map(d => (
+        <div key={d.id} style={{ display:"flex", alignItems:"center", gap:14, padding:"14px", marginBottom:8, borderRadius:16, background:C.surfaceLight, border:`1px solid ${C.border}` }}>
+          <div style={{ width:44, height:44, borderRadius:14, background:C.accentSoft, display:"flex", alignItems:"center", justifyContent:"center", fontSize:17, fontWeight:700, color:C.accent }}>{d.avatar}</div>
+          <div style={{ flex:1 }}>
+            <div style={{ fontSize:14, fontWeight:700, color:C.text }}>{d.name}</div>
+            <div style={{ fontSize:12, color:C.textMuted }}>{d.car}</div>
+          </div>
+          <button className="icon-btn" style={{ background:"none", border:"none", cursor:"pointer", padding:10, minWidth:44, minHeight:44, display:"flex", alignItems:"center", justifyContent:"center" }}><Heart filled={false} size={20}/></button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RiderProfile() {
+  return (
+    <div style={{ flex:1, overflow:"auto", padding:"48px 20px 0" }}>
+      <div style={{ textAlign:"center", marginBottom:24 }}>
+        <div style={{ width:76, height:76, borderRadius:24, background:`linear-gradient(135deg, ${C.accent}30, ${C.accent}10)`, display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 12px", fontSize:30, fontWeight:800, color:C.accent }}>J</div>
+        <div style={{ fontSize:22, fontWeight:800, color:C.text }}>John Doe</div>
+        <div style={{ fontSize:14, color:C.textMuted, marginTop:4 }}>+965 9XXX XXXX</div>
+      </div>
+      <div style={{ display:"flex", gap:10, marginBottom:20 }}>
+        {[{l:"Rides",v:"47"},{l:"Favorites",v:"2"},{l:"Since",v:"Jan '26"}].map(s => (
+          <div key={s.l} style={{ flex:1, padding:"16px", borderRadius:16, background:C.surfaceLight, border:`1px solid ${C.border}`, textAlign:"center" }}>
+            <div style={{ fontSize:20, fontWeight:800, color:C.text }}>{s.v}</div>
+            <div style={{ fontSize:11, color:C.textMuted, fontWeight:600, marginTop:4 }}>{s.l}</div>
+          </div>
+        ))}
+      </div>
+      {["🌐 Language: English","🏠 Saved Places","💳 Payment Methods","🔔 Notifications","🛡 Safety","❓ Help & Support"].map(item => (
+        <button key={item} className="list-btn" style={{ width:"100%", textAlign:"left", padding:"18px", marginBottom:6, borderRadius:16, background:C.surfaceLight, border:`1px solid ${C.border}`, fontSize:15, color:C.text, fontWeight:500, cursor:"pointer", minHeight:52 }}>{item}</button>
+      ))}
+    </div>
+  );
+}
+
+function DriverHome() {
+  const [isOnline, setIsOnline] = useState(true);
+  const [hasReq, setHasReq] = useState(true);
+  const [accepted, setAccepted] = useState(false);
+  return (
+    <div style={{ flex:1, display:"flex", flexDirection:"column", overflow:"auto" }}>
+      <div style={{ padding:"48px 20px 14px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+        <div>
+          <div style={{ fontSize:12, color:C.textMuted, fontWeight:600 }}>Today's Earnings</div>
+          <div style={{ fontSize:30, fontWeight:800, color:C.text }}>14.800 <span style={{ fontSize:14, color:C.textMuted }}>KD</span></div>
+        </div>
+        <button className="primary-btn" onClick={() => { setIsOnline(!isOnline); setHasReq(true); setAccepted(false); }} style={{ padding:"14px 24px", borderRadius:24, border:"none", cursor:"pointer", minHeight:48, background:isOnline?C.accent:C.textDim, color:isOnline?C.bg:C.text, fontSize:15, fontWeight:700, transition:"all 0.3s", boxShadow:isOnline?`0 0 20px ${C.accentGlow}`:"none" }}>
+          {isOnline ? "● Online" : "○ Offline"}
+        </button>
+      </div>
+      <div style={{ display:"flex", gap:10, padding:"0 20px 14px" }}>
+        {[{l:"Trips",v:"8",i:"🚗"},{l:"Rating",v:"4.9",i:"⭐"},{l:"Hours",v:"6.5h",i:"⏱"}].map(s => (
+          <div key={s.l} style={{ flex:1, background:C.surfaceLight, borderRadius:16, padding:"14px", border:`1px solid ${C.border}`, textAlign:"center" }}>
+            <div style={{ fontSize:18, marginBottom:4 }}>{s.i}</div>
+            <div style={{ fontSize:18, fontWeight:800, color:C.text }}>{s.v}</div>
+            <div style={{ fontSize:11, color:C.textMuted, fontWeight:600 }}>{s.l}</div>
+          </div>
+        ))}
+      </div>
+      {isOnline && hasReq && !accepted && (
+        <div style={{ margin:"0 20px", padding:"18px", borderRadius:18, background:`linear-gradient(135deg, ${C.accent}12, ${C.accent}05)`, border:`1.5px solid ${C.accent}30`, animation:"slideUp 0.4s ease-out" }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"start", marginBottom:12 }}>
+            <div>
+              <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:3 }}><span style={{ fontSize:14, fontWeight:700, color:C.accent }}>NEW RIDE REQUEST</span><Heart filled size={12}/></div>
+              <div style={{ fontSize:13, color:C.textMuted }}>Favorite rider · Malayalam</div>
+            </div>
+            <div style={{ fontSize:20, fontWeight:800, color:C.text }}>1.200 <span style={{ fontSize:12, color:C.textMuted }}>KD</span></div>
+          </div>
+          <div style={{ display:"flex", gap:8, marginBottom:14 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:6, flex:1 }}><div style={{ width:8, height:8, borderRadius:"50%", background:C.accent }}/><span style={{ fontSize:13, color:C.text }}>Hawalli Block 3</span></div>
+            <span style={{ color:C.textDim, fontSize:14 }}>→</span>
+            <div style={{ display:"flex", alignItems:"center", gap:6, flex:1 }}><div style={{ width:8, height:8, borderRadius:2, background:C.danger }}/><span style={{ fontSize:13, color:C.text }}>Kuwait City</span></div>
+          </div>
+          <div style={{ display:"flex", gap:10 }}>
+            <button className="secondary-btn" onClick={() => setHasReq(false)} style={{ flex:1, padding:"14px", borderRadius:14, border:`1px solid ${C.border}`, background:C.surfaceLight, color:C.textMuted, fontSize:14, fontWeight:700, cursor:"pointer", minHeight:50 }}>Decline</button>
+            <button className="primary-btn" onClick={() => setAccepted(true)} style={{ flex:2, padding:"14px", borderRadius:14, border:"none", background:C.accent, color:C.bg, fontSize:14, fontWeight:700, cursor:"pointer", boxShadow:`0 4px 16px ${C.accentGlow}`, minHeight:50 }}>Accept · 1.2 km</button>
+          </div>
+        </div>
+      )}
+      {isOnline && accepted && (
+        <div style={{ margin:"0 20px", padding:"18px", borderRadius:18, background:`${C.success}10`, border:`1.5px solid ${C.success}30`, animation:"slideUp 0.3s ease-out" }}>
+          <div style={{ fontSize:14, fontWeight:700, color:C.success, marginBottom:10 }}>✓ RIDE ACCEPTED</div>
+          <div style={{ display:"flex", gap:8, marginBottom:14 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:6, flex:1 }}><div style={{ width:8, height:8, borderRadius:"50%", background:C.accent }}/><span style={{ fontSize:13, color:C.text }}>Hawalli Block 3</span></div>
+            <span style={{ color:C.textDim }}>→</span>
+            <div style={{ display:"flex", alignItems:"center", gap:6, flex:1 }}><div style={{ width:8, height:8, borderRadius:2, background:C.danger }}/><span style={{ fontSize:13, color:C.text }}>Kuwait City</span></div>
+          </div>
+          <button className="primary-btn" onClick={() => { setAccepted(false); setHasReq(true); }} style={{ width:"100%", padding:"16px", borderRadius:14, border:"none", background:`linear-gradient(135deg, ${C.accent}, #00B89C)`, color:C.bg, fontSize:15, fontWeight:700, cursor:"pointer", boxShadow:`0 4px 20px ${C.accentGlow}`, minHeight:52 }}>Navigate to Pickup</button>
+        </div>
+      )}
+      {!isOnline && (
+        <div style={{ margin:"0 20px", padding:"28px", borderRadius:18, background:C.surfaceLight, border:`1px solid ${C.border}`, textAlign:"center" }}>
+          <span style={{ fontSize:36, display:"block", marginBottom:10 }}>😴</span>
+          <div style={{ fontSize:16, fontWeight:700, color:C.text, marginBottom:4 }}>You're offline</div>
+          <div style={{ fontSize:13, color:C.textMuted }}>Go online to receive ride requests</div>
+        </div>
+      )}
+      {isOnline && !hasReq && !accepted && (
+        <div style={{ margin:"0 20px", padding:"28px", borderRadius:18, background:C.surfaceLight, border:`1px solid ${C.border}`, textAlign:"center" }}>
+          <span style={{ fontSize:36, display:"block", marginBottom:10 }}>📡</span>
+          <div style={{ fontSize:16, fontWeight:700, color:C.text, marginBottom:4 }}>Waiting for rides...</div>
+          <div style={{ fontSize:13, color:C.textMuted }}>You'll be notified when a request comes in</div>
+        </div>
+      )}
+      <div style={{ flex:1 }}/>
+      <div style={{ padding:"16px 20px", margin:"12px 20px", background:C.surfaceLight, borderRadius:18, border:`1px solid ${C.border}` }}>
+        <div style={{ fontSize:11, color:C.textMuted, fontWeight:600, marginBottom:8 }}>SUBSCRIPTION</div>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+          <div><span style={{ fontSize:15, fontWeight:700, color:C.text }}>Active</span><span style={{ fontSize:13, color:C.textMuted }}> · Renews Mar 1</span></div>
+          <Badge color={C.success}>1 KD/mo</Badge>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DriverEarnings() {
+  const days = [{day:"Sun",amount:14.8},{day:"Sat",amount:18.2},{day:"Fri",amount:22.5},{day:"Thu",amount:12.0},{day:"Wed",amount:16.9},{day:"Tue",amount:9.5},{day:"Mon",amount:13.1}];
+  const max = Math.max(...days.map(d => d.amount));
+  return (
+    <div style={{ flex:1, overflow:"auto", padding:"48px 20px 0" }}>
+      <div style={{ fontSize:24, fontWeight:800, color:C.text, marginBottom:4 }}>Earnings</div>
+      <div style={{ fontSize:13, color:C.textMuted, marginBottom:20 }}>This week</div>
+      <div style={{ textAlign:"center", marginBottom:28 }}>
+        <div style={{ fontSize:40, fontWeight:900, color:C.text }}>107.0 <span style={{ fontSize:16, color:C.textMuted }}>KD</span></div>
+        <div style={{ fontSize:14, color:C.accent, fontWeight:600, marginTop:4 }}>62 trips · 45.5 hours</div>
+      </div>
+      <div style={{ display:"flex", gap:6, alignItems:"flex-end", height:130, marginBottom:28, padding:"0 4px" }}>
+        {days.map((d,i) => (
+          <div key={i} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:6 }}>
+            <div style={{ fontSize:11, fontWeight:700, color:C.text }}>{d.amount}</div>
+            <div style={{ width:"100%", borderRadius:8, height:`${(d.amount/max)*90}px`, background:i===0?C.accent:`${C.accent}40`, transition:"height 0.5s" }}/>
+            <div style={{ fontSize:11, color:i===0?C.accent:C.textDim, fontWeight:600 }}>{d.day}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize:12, fontWeight:700, color:C.textMuted, marginBottom:12, letterSpacing:"0.05em" }}>RECENT PAYOUTS</div>
+      {["Feb 1 — 98.5 KD","Jan 25 — 112.3 KD","Jan 18 — 89.7 KD"].map(p => (
+        <div key={p} style={{ padding:"16px", marginBottom:8, borderRadius:16, background:C.surfaceLight, border:`1px solid ${C.border}`, fontSize:14, color:C.text, fontWeight:500 }}>{p}</div>
+      ))}
+    </div>
+  );
+}
+
+function DriverProfile() {
+  return (
+    <div style={{ flex:1, overflow:"auto", padding:"48px 20px 0" }}>
+      <div style={{ textAlign:"center", marginBottom:24 }}>
+        <div style={{ width:76, height:76, borderRadius:24, background:`linear-gradient(135deg, ${C.accent}30, ${C.accent}10)`, display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 12px", fontSize:30, fontWeight:800, color:C.accent }}>R</div>
+        <div style={{ fontSize:22, fontWeight:800, color:C.text }}>Rajesh Kumar</div>
+        <div style={{ fontSize:14, color:C.textMuted, marginTop:4 }}>Toyota Camry · KW 1847</div>
+        <div style={{ display:"flex", gap:4, justifyContent:"center", marginTop:10 }}>
+          {["Malayalam","English"].map(l => <Badge key={l}>{l}</Badge>)}
+        </div>
+      </div>
+      <div style={{ display:"flex", gap:10, marginBottom:20 }}>
+        {[{l:"Rating",v:"4.9 ⭐"},{l:"Trips",v:"2,847"},{l:"Regulars",v:"23"}].map(s => (
+          <div key={s.l} style={{ flex:1, padding:"16px", borderRadius:16, background:C.surfaceLight, border:`1px solid ${C.border}`, textAlign:"center" }}>
+            <div style={{ fontSize:18, fontWeight:800, color:C.text }}>{s.v}</div>
+            <div style={{ fontSize:11, color:C.textMuted, fontWeight:600, marginTop:4 }}>{s.l}</div>
+          </div>
+        ))}
+      </div>
+      {["🚗 Vehicle Details","📄 Documents","💳 Subscription & Billing","🔔 Notifications","🌐 Language: Malayalam","❓ Help & Support"].map(item => (
+        <button key={item} className="list-btn" style={{ width:"100%", textAlign:"left", padding:"18px", marginBottom:6, borderRadius:16, background:C.surfaceLight, border:`1px solid ${C.border}`, fontSize:15, color:C.text, fontWeight:500, cursor:"pointer", minHeight:52 }}>{item}</button>
+      ))}
+    </div>
+  );
+}
+
+const riderNav = [{key:"home",label:"Ride",icon:"home"},{key:"trips",label:"Trips",icon:"rides"},{key:"favs",label:"Favorites",icon:"favs"},{key:"profile",label:"Profile",icon:"profile"}];
+const driverNav = [{key:"home",label:"Drive",icon:"home"},{key:"earnings",label:"Earnings",icon:"earnings"},{key:"history",label:"History",icon:"history"},{key:"profile",label:"Profile",icon:"profile"}];
+
+function RideKW() {
+  const [app, setApp] = useState(0);
+  const [rTab, setRTab] = useState("home");
+  const [dTab, setDTab] = useState("home");
+  const [rideFlow, setRideFlow] = useState(null);
+  const [matchedDriver, setMatchedDriver] = useState(allDrivers[0]);
+  const inRideFlow = rideFlow !== null;
+
+  return (
+    <div style={{ minHeight:"100vh", background:"#060810", fontFamily:"'Inter',-apple-system,BlinkMacSystemFont,sans-serif", display:"flex", flexDirection:"column", alignItems:"center", padding:"28px 12px" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        *{box-sizing:border-box;margin:0;padding:0}
+        @keyframes pulseRing{0%{transform:scale(0.8);opacity:0.8}100%{transform:scale(2);opacity:0}}
+        @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+        @keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+        input::placeholder{color:${C.textDim}}
+        ::-webkit-scrollbar{width:0}
+        .primary-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+        .primary-btn:active{transform:translateY(1px);filter:brightness(0.95)}
+        .secondary-btn:hover{background:${C.surfaceLight}!important;border-color:${C.textDim}!important}
+        .secondary-btn:active{transform:scale(0.97)}
+        .icon-btn:hover{background:${C.accentSoft}!important}
+        .icon-btn:active{transform:scale(0.93)}
+        .nav-btn:hover{background:${C.accentSoft}!important;opacity:0.8!important}
+        .chip-btn:hover{border-color:${C.accent}40!important;color:${C.text}!important}
+        .list-btn:hover{border-color:${C.accent}30!important;background:${C.accentSoft}!important}
+        .tab-btn:hover{opacity:0.8}
+      `}</style>
+
+      <div style={{ textAlign:"center", marginBottom:24 }}>
+        <div style={{ display:"inline-flex", alignItems:"center", gap:10, marginBottom:8 }}>
+          <div style={{ width:38, height:38, borderRadius:11, background:`linear-gradient(135deg, ${C.accent}, #00B89C)`, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:`0 0 30px ${C.accentGlow}` }}>
+            <span style={{ fontSize:18, fontWeight:900, color:C.bg }}>R</span>
+          </div>
+          <span style={{ fontSize:26, fontWeight:900, color:C.text, letterSpacing:"-0.02em" }}>Ride<span style={{ color:C.accent }}>KW</span></span>
+        </div>
+        <div style={{ fontSize:13, color:C.textMuted, lineHeight:1.5 }}>Your driver, your language, your price.</div>
+      </div>
+
+      <div style={{ display:"flex", gap:4, marginBottom:20, background:C.surfaceLight, borderRadius:18, padding:5, border:`1px solid ${C.border}` }}>
+        {["Rider App","Driver App"].map((label,i) => (
+          <button key={i} className="tab-btn" onClick={() => { setApp(i); setRTab("home"); setDTab("home"); setRideFlow(null); }} style={{
+            padding:"15px 36px", borderRadius:14, border:"none", cursor:"pointer",
+            background:app===i?C.accent:"transparent", color:app===i?C.bg:C.textMuted,
+            fontSize:15, fontWeight:700, transition:"all 0.2s", minWidth:150, minHeight:50,
+            boxShadow:app===i?`0 4px 16px ${C.accentGlow}`:"none"
+          }}>{label}</button>
+        ))}
+      </div>
+
+      <div style={{ fontSize:12, color:C.textDim, marginBottom:16, display:"flex", alignItems:"center", gap:6 }}>
+        <span style={{ display:"inline-block", width:6, height:6, borderRadius:"50%", background:C.accent, animation:"pulse 2s infinite" }}/>
+        Interactive prototype — tap through the {app === 0 ? "ride booking flow" : "driver experience"}
+      </div>
+
+      <PhoneFrame>
+        {app === 0 && (
+          <Fragment>
+            <div style={{ flex:1, display:"flex", flexDirection:"column", overflow:"hidden" }}>
+              {inRideFlow && <FlowSteps current={rideFlow}/>}
+              {rTab === "home" && !inRideFlow && <RiderHome onBook={() => setRideFlow("searching")}/>}
+              {rTab === "home" && rideFlow === "searching" && <RiderSearching onFound={() => setRideFlow("found")}/>}
+              {rTab === "home" && rideFlow === "found" && <RiderDriverFound driver={matchedDriver} onConfirm={() => setRideFlow("tracking")}/>}
+              {rTab === "home" && rideFlow === "tracking" && <RiderTracking driver={matchedDriver}/>}
+              {rTab === "trips" && <RiderTrips/>}
+              {rTab === "favs" && <RiderFavorites onBookDriver={(d) => { setMatchedDriver(d); setRTab("home"); setRideFlow("found"); }}/>}
+              {rTab === "profile" && <RiderProfile/>}
+            </div>
+            {inRideFlow ? (
+              <div style={{ padding:"8px 20px 20px", background:C.surface, borderTop:`1px solid ${C.border}` }}>
+                <button className="secondary-btn" onClick={() => setRideFlow(null)} style={{ width:"100%", padding:"16px", borderRadius:14, border:`1px solid ${C.border}`, background:C.surfaceLight, color:C.textMuted, fontSize:14, fontWeight:700, cursor:"pointer", minHeight:52 }}>✕ Cancel Ride</button>
+              </div>
+            ) : (
+              <BottomNav active={rTab} onNav={(k) => { setRTab(k); setRideFlow(null); }} items={riderNav}/>
+            )}
+          </Fragment>
+        )}
+        {app === 1 && (
+          <Fragment>
+            <div style={{ flex:1, display:"flex", flexDirection:"column", overflow:"hidden" }}>
+              {dTab === "home" && <DriverHome/>}
+              {dTab === "earnings" && <DriverEarnings/>}
+              {dTab === "history" && <RiderTrips/>}
+              {dTab === "profile" && <DriverProfile/>}
+            </div>
+            <BottomNav active={dTab} onNav={setDTab} items={driverNav}/>
+          </Fragment>
+        )}
+      </PhoneFrame>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<RideKW/>);
+</script>
+</body>
+</html>
